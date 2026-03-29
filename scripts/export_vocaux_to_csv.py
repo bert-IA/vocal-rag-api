@@ -11,7 +11,7 @@ engine = create_engine(settings.database_url)
 
 # Requête à exécuter
 QUERY = """
-SELECT id, file_name, main_theme, sub_themes, age_group, audience
+SELECT id, file_name, main_theme, sub_themes, audience, age_group
 FROM vocaux
 """
 

@@ -1,8 +1,8 @@
-"""create vocaux table
+"""Initial
 
-Revision ID: 865716ac0b68
+Revision ID: 22ce0a4f1253
 Revises:
-Create Date: 2026-03-26 14:54:52.714276
+Create Date: 2026-03-29 14:42:41.704073
 
 """
 
@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 import pgvector.sqlalchemy
 
 # revision identifiers, used by Alembic.
-revision: str = "865716ac0b68"
+revision: str = "22ce0a4f1253"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -31,12 +31,12 @@ def upgrade() -> None:
         sa.Column("transcription", sa.Text(), nullable=True),
         sa.Column("duration_seconds", sa.Integer(), nullable=True),
         sa.Column(
-            "embedding", pgvector.sqlalchemy.vector.VECTOR(dim=768), nullable=True
+            "embedding", pgvector.sqlalchemy.vector.VECTOR(dim=3072), nullable=True
         ),
         sa.Column("main_theme", sa.Text(), nullable=True),
         sa.Column("sub_themes", postgresql.ARRAY(sa.Text()), nullable=True),
-        sa.Column("age_group", sa.Text(), nullable=True),
-        sa.Column("language_level", sa.Text(), nullable=True),
+        sa.Column("age_group", postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column("audience", sa.Text(), nullable=True),
         sa.Column(
             "ingestion_date",
             sa.DateTime(timezone=True),
