@@ -1,13 +1,91 @@
 # services/ingestion.py
 from pathlib import Path
 import hashlib
-from ..llm import transcription, embeddings
+from sqlalchemy.orm import Session
+from app.core.constants import AGE_GROUP_LABELS
+from ..db.crud.vocal import get_by_hash, create
+from ..db.models.vocal import Vocal
+from ..llm.transcription import analyse_audio
+from ..llm.embeddings import get_embedding
 
 
-def compute_file_hash(file_path: Path) -> str :
-    with open(file_path,"rb") as f :
+def compute_file_hash(file_path: Path) -> str:
+    """
+    construit le hash d'un fichier
+
+    Args:
+        file_path (Path): chemin du fichier à hasher
+
+    Returns:
+        str : le hash du fichier
+    """
+    with open(file_path, "rb") as f:
         content = f.read()
     return hashlib.sha256(content).hexdigest()
-        
-def ingest_file(file_path: Path) -> None:
-    """Orchestre le pipeline complet pour un fichier audio."""
+
+
+def parse_filename(file_path: Path) -> tuple[str, list[str] | None]:
+    """
+    Extrait (audience, age_group) depuis le nom du fichier selon la convention :
+    ADU_001, ENF_TOU_001, ENF_M11_001, ENF_M11_124_001, etc.
+
+    Args:
+        file_path (Path): chemin du fichier à extraire
+
+    Returns:
+        tuple[str, list[str] | None]: (audience, liste des tranches d'âge explicites ou None)
+    """
+    stem = file_path.stem
+    parts = stem.split("_")
+    audience = parts[0]
+    if audience == "ADU":
+        return "adulte", None
+    elif audience == "ENF":
+        tranches = parts[1:-1]
+        return "enfant", [
+            AGE_GROUP_LABELS.get(t, t) for t in tranches
+        ] if tranches else None
+    else:
+        return None, None
+
+
+def ingest_file(file_path: Path, db: Session) -> bool:
+    """
+    1. Calculer le hash
+    2. Vérifier si déjà en base → si oui : return
+    3. Transcrire le fichier
+    4. Générer l'embedding de la transcription
+    5. Créer l'objet Vocal avec toutes les données
+    6. Persister en base
+
+        Args:
+            file_path (Path): chemin du fichier à traiter
+    """
+    file_hash = compute_file_hash(file_path)
+    if get_by_hash(db, file_hash):
+        return False
+
+    audience, age_group = parse_filename(file_path)
+
+    result = analyse_audio(file_path)
+    transcription_text = result.transcription
+    main_theme = result.main_theme
+    sub_themes = result.sub_themes
+
+    embedding = get_embedding(transcription_text)
+
+    vocal_file = Vocal(
+        file_name=file_path.name,
+        remote_url=str(file_path),
+        transcription=transcription_text,
+        embedding=embedding,
+        file_hash=file_hash,
+        audience=audience,
+        main_theme=main_theme,
+        sub_themes=sub_themes,
+        age_group=age_group,
+    )
+
+    create(db, vocal_file)
+
+    return True

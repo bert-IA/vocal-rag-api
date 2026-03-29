@@ -1,0 +1,1 @@
+from .models.vocal import Base,Vocal
