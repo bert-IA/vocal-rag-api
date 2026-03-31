@@ -11,13 +11,13 @@ from ..llm.embeddings import get_embedding
 
 def compute_file_hash(file_path: Path) -> str:
     """
-    construit le hash d'un fichier
+    Calcule le hash SHA-256 d'un fichier.
 
     Args:
-        file_path (Path): chemin du fichier à hasher
+        file_path (Path): Chemin du fichier à hasher.
 
     Returns:
-        str : le hash du fichier
+        str: Hash hexadécimal du contenu du fichier.
     """
     with open(file_path, "rb") as f:
         content = f.read()
@@ -26,14 +26,16 @@ def compute_file_hash(file_path: Path) -> str:
 
 def parse_filename(file_path: Path) -> tuple[str, list[str] | None]:
     """
-    Extrait (audience, age_group) depuis le nom du fichier selon la convention :
+    Extrait l'audience et les tranches d'âge à partir du nom du fichier selon la convention :
     ADU_001, ENF_TOU_001, ENF_M11_001, ENF_M11_124_001, etc.
 
     Args:
-        file_path (Path): chemin du fichier à extraire
+        file_path (Path): Chemin du fichier à analyser.
 
     Returns:
-        tuple[str, list[str] | None]: (audience, liste des tranches d'âge explicites ou None)
+        tuple[str, list[str] | None]:
+            - audience ("adulte" ou "enfant" ou None)
+            - liste des tranches d'âge explicites ou None
     """
     stem = file_path.stem
     parts = stem.split("_")
@@ -51,15 +53,14 @@ def parse_filename(file_path: Path) -> tuple[str, list[str] | None]:
 
 def ingest_file(file_path: Path, db: Session) -> bool:
     """
-    1. Calculer le hash
-    2. Vérifier si déjà en base → si oui : return
-    3. Transcrire le fichier
-    4. Générer l'embedding de la transcription
-    5. Créer l'objet Vocal avec toutes les données
-    6. Persister en base
+    Ingestion complète d'un fichier audio : hash, vérification, transcription, embedding et persistance en base.
 
-        Args:
-            file_path (Path): chemin du fichier à traiter
+    Args:
+        file_path (Path): Chemin du fichier audio à traiter.
+        db (Session): Session SQLAlchemy pour la base de données.
+
+    Returns:
+        bool: True si le fichier a été ingéré, False s'il était déjà présent.
     """
     file_hash = compute_file_hash(file_path)
     if get_by_hash(db, file_hash):

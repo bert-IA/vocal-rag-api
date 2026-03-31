@@ -1,4 +1,5 @@
 fastapi
+ruff
 uvicorn
 sqlalchemy
 alembic

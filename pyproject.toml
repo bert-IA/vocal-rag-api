@@ -1,0 +1,3 @@
+# Configuration minimale pour Ruff
+[tool.ruff]
+line-length = 88

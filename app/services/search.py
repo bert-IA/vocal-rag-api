@@ -4,11 +4,31 @@ from ..llm.embeddings import get_embedding
 from app.db.session import SessionLocal
 
 
-def to_pgvector_str(embedding):
+def to_pgvector_str(embedding: list[float]) -> str:
+    """
+    Convertit une liste ou un tableau d'embeddings en une chaîne compatible avec le format pgvector de PostgreSQL.
+
+    Args:
+        embedding (list[float] | np.ndarray): Vecteur d'embedding à convertir.
+
+    Returns:
+        str: Représentation sous forme de chaîne pour insertion dans une colonne pgvector.
+    """
+
     return "[" + ",".join(str(x) for x in embedding) + "]"
 
 
-def search_vocaux(request: VocalSearchRequest):
+def search_vocaux(request: VocalSearchRequest) -> list[dict]:
+    """
+    Recherche les vocaux les plus similaires à une requête utilisateur dans la base, selon la similarité d'embedding (cosinus).
+    <=> retourne 1 - cos similarité
+
+    Args:
+        request (VocalSearchRequest): Requête contenant la question et les métadonnées (audience, tranche d'âge, etc.).
+
+    Returns:
+        list[dict]: Liste de vocaux (max 2) dont la distance est inférieure à max_distance, triés par similarité.
+    """
     question = request.question
     user_age_group = request.age_group
     user_audience = request.audience
@@ -23,8 +43,8 @@ def search_vocaux(request: VocalSearchRequest):
         SELECT id, file_name, main_theme, sub_themes, audience, age_group,
         embedding <=> :query_embedding AS distance
         FROM vocaux
-        WHERE audience = :audience
-        AND age_group @> ARRAY[:age_group]
+        WHERE audience = :audience 
+        AND (age_group @> ARRAY[:age_group] OR age_group @> ARRAY['tous âges'])
         ORDER BY distance
         LIMIT :limit
         """
