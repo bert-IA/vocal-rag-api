@@ -1,5 +1,7 @@
+from typing import List
+from app.storage.local import get_file_path
 from sqlalchemy import text
-from app.schemas.vocal_query import VocalSearchRequest
+from app.schemas.vocal_query import VocalResult, VocalSearchRequest, VocalSearchResult
 from ..llm.embeddings import get_embedding
 from app.db.session import SessionLocal
 
@@ -18,7 +20,7 @@ def to_pgvector_str(embedding: list[float]) -> str:
     return "[" + ",".join(str(x) for x in embedding) + "]"
 
 
-def search_vocaux(request: VocalSearchRequest) -> list[dict]:
+def search_vocaux(request: VocalSearchRequest) -> list[VocalResult]:
     """
     Recherche les vocaux les plus similaires à une requête utilisateur dans la base, selon la similarité d'embedding (cosinus).
     <=> retourne 1 - cos similarité
@@ -29,14 +31,14 @@ def search_vocaux(request: VocalSearchRequest) -> list[dict]:
     Returns:
         list[dict]: Liste de vocaux (max 2) dont la distance est inférieure à max_distance, triés par similarité.
     """
-    question = request.question
     user_age_group = request.age_group
     user_audience = request.audience
     max_distance = request.max_distance
+    question = request.question
     query_embedding = get_embedding(question)
-    print("Embedding question:", query_embedding)
-    print("Taille embedding question:", len(query_embedding))
-    limit = 2
+    if not query_embedding:
+        raise ValueError("Embedding invalide : vide ou None")
+    limit = request.limit
 
     if user_audience == "enfant":
         sql = """
@@ -70,8 +72,46 @@ def search_vocaux(request: VocalSearchRequest) -> list[dict]:
         }
 
     with SessionLocal() as db:
-        results = db.execute(text(sql), params).fetchall()
-        for r in results:
-            print("Distance:", r.distance)
+        results = db.execute(text(sql), params).mappings().all()
         filtered = [r for r in results if r.distance < max_distance]
-        return [dict(r._mapping) for r in filtered]
+        vocal_results = [
+            VocalResult(
+                id=row["id"],
+                file_path=get_file_path(row["file_name"]),
+                main_theme=row["main_theme"],
+                sub_themes=row["sub_themes"],
+                audience=row["audience"],
+                distance=row["distance"],
+            )
+            for row in filtered
+        ]
+
+    return vocal_results
+
+
+def format_vocal_search_response(results: List[VocalResult]) -> VocalSearchResult:
+    """
+    Formate la réponse à une recherche de vocaux pour l'API RAG.
+
+    Selon le nombre de résultats trouvés, construit un message et un status adaptés pour le front :
+    - Aucun résultat : message d'aide à la reformulation, status "no_result"
+    - Un résultat : message de suggestion, status "1_result"
+    - Plusieurs résultats : message générique, status "<n>_results"
+
+    Args:
+        results (List[VocalResult]): Liste des vocaux trouvés par search_vocaux (peut être vide)
+        question (str): Question posée par l'utilisateur (utilisée pour personnaliser le message si besoin)
+
+    Returns:
+        VocalSearchResult: Objet structuré contenant la liste des vocaux, un message et un status pour le front.
+    """
+    if not results:
+        message = "Je n'ai pas trouvé d'audio réellement adapté à ta question. Je peux t'aider à formuler une demande"
+        status = "no_result"
+    elif len(results) == 1:
+        message = "Un enregistrement semble répondre à ta question."
+        status = "1_result"
+    else:
+        message = f"{len(results)} audios semblent répondre à ta demande. Voici celui qui me semble le plus pertinent."
+        status = f"{len(results)}_results"
+    return VocalSearchResult(results=results, message=message, status=status)
