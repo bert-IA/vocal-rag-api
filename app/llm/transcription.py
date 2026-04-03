@@ -23,12 +23,22 @@ def analyse_audio(file_path: Path) -> AudioAnalysisResult:
     response = client.models.generate_content(
         model=settings.gemini_model,
         contents=[
-            types.Part.from_bytes(data=audio_bytes, mime_type="audio/mp4"),
-            """Transcris cet audio en français en étant conscis et retourne un JSON avec :
-                - "transcription" : le texte complet
-                - "main_theme"  : le thème principal (une phrase synthétique) facilement utilisable pour un RAG
-                - "sub_themes" : liste des sous-thèmes abordés précis sous forme phrase courte assez gérérique et facilement utilisable par un RAG : "
-                repondre à un message insultant ", "défin" utilse pour un RAG\q
+            types.Part.from_bytes(data=audio_bytes, mime_type="audio/mpeg"),
+            """Transcris cet audio en français de façon précise et extrait ensuite les données suivantes :
+                - "transcription" : le texte complet en français
+                - "main_theme" : une phrase synthétique du contenu, utile pour la recherche RAG (ex : "réagir face à un message insultant reçu sur les réseaux sociaux")
+                - "sub_themes" : une liste de 2 à 5 phrases courtes, génériques, représentant les sous-sujets abordés — chacune doit pouvoir matcher une question utilisateur future
+                Retourne un JSON exclusivement en suivant l'exemple suivant :
+                {
+                "transcription": "Quand tu reçois un message qui te blesse ou qui te met en colère, la première chose à faire c'est de ne pas répondre tout de suite. Prends le temps de respirer, de te calmer...",
+                "main_theme": "prendre du recul avant de répondre à un message blessant reçu en ligne",
+                "sub_themes": [
+                    "gérer ses émotions face à un message négatif",
+                    "éviter de répondre sous le coup de la colère",
+                    "demander de l'aide à un adulte de confiance",
+                    "comprendre que certains messages sont intentionnellement blessants"
+                ]
+                }
             """,
         ],
     )

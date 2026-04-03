@@ -3,7 +3,7 @@ from app.storage.local import get_file_path
 from sqlalchemy import text
 from app.schemas.vocal_query import VocalResult, VocalSearchRequest, VocalSearchResult
 from ..llm.embeddings import get_embedding
-from app.db.session import SessionLocal
+from sqlalchemy.orm import Session
 
 
 def to_pgvector_str(embedding: list[float]) -> str:
@@ -20,7 +20,7 @@ def to_pgvector_str(embedding: list[float]) -> str:
     return "[" + ",".join(str(x) for x in embedding) + "]"
 
 
-def search_vocaux(request: VocalSearchRequest) -> list[VocalResult]:
+def search_vocaux(request: VocalSearchRequest, db: Session) -> list[VocalResult]:
     """
     Recherche les vocaux les plus similaires à une requête utilisateur dans la base, selon la similarité d'embedding (cosinus).
     <=> retourne 1 - cos similarité
@@ -42,11 +42,13 @@ def search_vocaux(request: VocalSearchRequest) -> list[VocalResult]:
 
     if user_audience == "enfant":
         sql = """
-        SELECT id, file_name, main_theme, sub_themes, audience, age_group,
+        SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,
         embedding <=> :query_embedding AS distance
         FROM vocaux
         WHERE audience = :audience 
         AND (age_group @> ARRAY[:age_group] OR age_group @> ARRAY['tous âges'])
+        AND transcription IS NOT NULL
+        AND embedding <=> :query_embedding < :max_distance
         ORDER BY distance
         LIMIT :limit
         """
@@ -55,13 +57,16 @@ def search_vocaux(request: VocalSearchRequest) -> list[VocalResult]:
             "audience": user_audience,
             "age_group": user_age_group,
             "limit": limit,
+            "max_distance": max_distance,
         }
     else:
         sql = """
-        SELECT id, file_name, main_theme, sub_themes, audience, age_group,
+        SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,
         embedding <=> :query_embedding AS distance
         FROM vocaux
         WHERE audience = :audience
+        AND transcription IS NOT NULL
+        AND embedding <=> :query_embedding < :max_distance
         ORDER BY distance
         LIMIT :limit
         """
@@ -69,22 +74,22 @@ def search_vocaux(request: VocalSearchRequest) -> list[VocalResult]:
             "query_embedding": to_pgvector_str(query_embedding),
             "audience": user_audience,
             "limit": limit,
+            "max_distance": max_distance,
         }
 
-    with SessionLocal() as db:
-        results = db.execute(text(sql), params).mappings().all()
-        filtered = [r for r in results if r.distance < max_distance]
-        vocal_results = [
-            VocalResult(
-                id=row["id"],
-                file_path=get_file_path(row["file_name"]),
-                main_theme=row["main_theme"],
-                sub_themes=row["sub_themes"],
-                audience=row["audience"],
-                distance=row["distance"],
-            )
-            for row in filtered
-        ]
+    results = db.execute(text(sql), params).mappings().all()
+    vocal_results = [
+        VocalResult(
+            id=row["id"],
+            transcription=row["transcription"],
+            file_path=get_file_path(row["file_name"]),
+            main_theme=row["main_theme"],
+            sub_themes=row["sub_themes"],
+            audience=row["audience"],
+            distance=row["distance"],
+        )
+        for row in results
+    ]
 
     return vocal_results
 

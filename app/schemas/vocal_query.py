@@ -41,6 +41,7 @@ class VocalSearchRequest(BaseModel):
 
 class VocalResult(BaseModel):
     id: UUID
+    transcription: str
     file_path: Path
     main_theme: str
     sub_themes: list[str]
