@@ -41,24 +41,44 @@ def search_vocaux(request: VocalSearchRequest, db: Session) -> list[VocalResult]
     limit = request.limit
 
     if user_audience == "enfant":
-        sql = """
-        SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,
-        embedding <=> :query_embedding AS distance
-        FROM vocaux
-        WHERE audience = :audience 
-        AND (age_group @> ARRAY[:age_group] OR age_group @> ARRAY['tous âges'])
-        AND transcription IS NOT NULL
-        AND embedding <=> :query_embedding < :max_distance
-        ORDER BY distance
-        LIMIT :limit
-        """
-        params = {
-            "query_embedding": to_pgvector_str(query_embedding),
-            "audience": user_audience,
-            "age_group": user_age_group,
-            "limit": limit,
-            "max_distance": max_distance,
-        }
+        if user_age_group:
+            sql = """
+            SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,
+            embedding <=> :query_embedding AS distance
+            FROM vocaux
+            WHERE audience = :audience 
+            AND (age_group @> ARRAY[:age_group] OR age_group @> ARRAY['tous âges'])
+            AND transcription IS NOT NULL
+            AND embedding <=> :query_embedding < :max_distance
+            ORDER BY distance
+            LIMIT :limit
+            """
+            params = {
+                "query_embedding": to_pgvector_str(query_embedding),
+                "audience": user_audience,
+                "age_group": user_age_group,
+                "limit": limit,
+                "max_distance": max_distance,
+            }
+        else:
+            sql = """
+            SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,
+            embedding <=> :query_embedding AS distance
+            FROM vocaux
+            WHERE audience = :audience 
+            AND age_group @> ARRAY['tous âges']
+            AND transcription IS NOT NULL
+            AND embedding <=> :query_embedding < :max_distance
+            ORDER BY distance
+            LIMIT :limit
+            """
+            params = {
+                "query_embedding": to_pgvector_str(query_embedding),
+                "audience": user_audience,
+                "limit": limit,
+                "max_distance": max_distance,
+            }
+
     else:
         sql = """
         SELECT id, transcription, file_name, main_theme, sub_themes, audience, age_group,

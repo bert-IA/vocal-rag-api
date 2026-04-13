@@ -1,7 +1,7 @@
 from app.services.rag import generate_rag_response
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.vocal_query import VocalSearchRequest, VocalSearchResult
 import logging
 
@@ -22,8 +22,8 @@ def search_endpoint(request: VocalSearchRequest, db: Session = Depends(get_db)):
     except ValueError as e:
         # Erreur métier (embedding, validation)
         logger.warning(f"Erreur métier lors de la recherche: {str(e)}")
-        return VocalSearchResult(results=[], message=str(e), status="error")
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         # Erreur technique (DB, etc.)
         logger.error("Erreur technique lors de la recherche", exc_info=True)
-        return VocalSearchResult(results=[], message="Erreur serveur", status="error")
+        raise HTTPException(status_code=500, detail="Erreur serveur")

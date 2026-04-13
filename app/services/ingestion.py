@@ -7,6 +7,7 @@ from ..db.crud.vocal import get_by_hash, create
 from ..db.models.vocal import Vocal
 from ..llm.transcription import analyse_audio
 from ..llm.embeddings import get_embedding
+from mutagen import File
 
 
 def compute_file_hash(file_path: Path) -> str:
@@ -51,6 +52,14 @@ def parse_filename(file_path: Path) -> tuple[str, list[str] | None]:
         return None, None
 
 
+def get_audio_duration(file_path: Path) -> int | None:
+    audio = File(file_path)
+    if audio is None:
+        return None
+    duration = audio.info.length
+    return int(duration)
+
+
 def ingest_file(file_path: Path, db: Session) -> bool:
     """
     Ingestion complète d'un fichier audio : hash, vérification, transcription, embedding et persistance en base.
@@ -72,12 +81,14 @@ def ingest_file(file_path: Path, db: Session) -> bool:
     transcription_text = result.transcription
     main_theme = result.main_theme
     sub_themes = result.sub_themes
+    duration_seconds = get_audio_duration(file_path)
 
     embedding = get_embedding(transcription_text)
 
     vocal_file = Vocal(
         file_name=file_path.name,
         remote_url=str(file_path),
+        duration_seconds=duration_seconds,
         transcription=transcription_text,
         embedding=embedding,
         file_hash=file_hash,
