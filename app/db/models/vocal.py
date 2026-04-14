@@ -1,13 +1,9 @@
 from sqlalchemy import Column, Text, Integer, DateTime
 from sqlalchemy.dialects.postgresql import UUID, ARRAY
-from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.sql import func
 from pgvector.sqlalchemy import Vector
+from ..base_class import Base
 import uuid
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 class Vocal(Base):
