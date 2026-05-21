@@ -12,7 +12,7 @@ def generate_rag_response(
     results = search_vocaux(request, db)
     if not results:
         missing_resource = structure_missing_request(request)
-        notify_admin(db, missing_resource)
+        notify_admin(db, missing_resource, request.user_id)
 
         return VocalSearchResult(
             results=[],

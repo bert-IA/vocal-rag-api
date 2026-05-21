@@ -14,6 +14,7 @@ class VocalSearchRequest(BaseModel):
     question: str
     audience: Audience
     age_group: Optional[str] = None
+    user_id: Optional[str] = None
     max_distance: float = Field(default=0.25, ge=0.0, le=1.0)
     limit: int = Field(default=2, ge=1, le=5)
 

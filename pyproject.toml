@@ -1,3 +1,6 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 # Configuration minimale pour Ruff
 [tool.ruff]
 line-length = 88
