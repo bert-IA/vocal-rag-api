@@ -1,11 +1,13 @@
 from app.services.demand_status import (
     acknowledge_notifications,
     get_user_pending_notifications,
+    set_demand_status,
+    get_demands_by_status,
 )
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.db.models.demand import Demand, DemandStatus
+from app.db.models.demand import DemandStatus
 from app.db.models.user import User
 from app.api.dependencies import get_current_admin
 from app.schemas.demand import AcknowledgeRequest, DemandStatusUpdate
@@ -20,10 +22,7 @@ def list_demands(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-    query = db.query(Demand)
-    if status is not None:
-        query = query.filter(Demand.status == status)
-    return query.all()
+    return get_demands_by_status(db, status)
 
 
 @router.put("/acknowledge", status_code=204)
@@ -40,13 +39,9 @@ def update_demand_status(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-    demand = db.query(Demand).filter(Demand.id == demand_id).first()
+    demand = set_demand_status(db, demand_id, body.status)
     if demand is None:
         raise HTTPException(status_code=404, detail="Demande introuvable")
-    demand.status = body.status
-    db.commit()
-    db.refresh(demand)
     return demand
 
 

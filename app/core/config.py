@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     embedding_dimension: int = 3072
     secret_key: str
     access_token_expire_minutes: int = 60
-
+    cors_origins: list[str] = ["http://localhost:3000"]
     model_config = ConfigDict(env_file=".env")
 
 
