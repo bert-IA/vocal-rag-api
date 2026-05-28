@@ -1,3 +1,4 @@
+from app.db.models.demand import Demand
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
@@ -30,3 +31,26 @@ def admin_user():
         db.commit()  # ENVOIE le DELETE à PostgreSQL
     finally:
         db.close()  # ferme la connexion, même si une erreur a eu lieu
+
+
+@pytest.fixture
+def pending_demand():
+    db = SessionLocal()
+    try:
+        demand = Demand(
+            original_question="je veux savoir comment réagir face à des insultes sur tiktok",
+            status="processed",
+            notified=False,
+            user_id="test-user-1",
+        )
+        db.add(demand)
+        db.commit()
+        db.refresh(demand)
+
+        yield demand
+
+        db.delete(demand)
+        db.commit()
+
+    finally:
+        db.close()

@@ -20,3 +20,19 @@ def test_demands_liste_avec_token(client, admin_user):
 
     assert response.status_code == 200
     assert isinstance(response.json(), list)
+
+
+def test_user_pending_notifications(client, pending_demand):
+    response = client.get("/demands/pending-notifications?user_id=test-user-1")
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+    assert len(response.json()) > 0
+
+
+def test_acknowledge_notifications(client, pending_demand):
+    demand_id = str(pending_demand.id)
+    response = client.put(
+        "/demands/acknowledge",
+        json={"demand_ids": [demand_id], "user_id": "test-user-1"},
+    )
+    assert response.status_code == 204
