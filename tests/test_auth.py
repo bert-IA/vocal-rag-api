@@ -1,6 +1,6 @@
 def test_login_email_inconnu_retourne_401(client):
     response = client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": "test@gmail.com",
             "password": "motdepassetest",
@@ -11,7 +11,7 @@ def test_login_email_inconnu_retourne_401(client):
 
 def test_login_mauvais_password_retourne_401(client, admin_user):
     response = client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": "essaitest@gmail.com",
             "password": "motdepasstest",
@@ -22,7 +22,7 @@ def test_login_mauvais_password_retourne_401(client, admin_user):
 
 def test_login_succes(client, admin_user):
     response = client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": "essaitest@gmail.com",
             "password": "motdepassetest",

@@ -7,10 +7,11 @@ from app.services.demand_status import (
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.db.models.demand import DemandStatus
+from app.db.models.demand import DemandStatus, Demand
 from app.db.models.user import User
+from app.db.crud.demand import create_demand
 from app.api.dependencies import get_current_admin
-from app.schemas.demand import AcknowledgeRequest, DemandStatusUpdate
+from app.schemas.demand import AcknowledgeRequest, DemandStatusUpdate, DemandCreate
 
 
 router = APIRouter()
@@ -30,6 +31,14 @@ def acknowledge_user_notifications(
     body: AcknowledgeRequest, db: Session = Depends(get_db)
 ):
     acknowledge_notifications(db, body.demand_ids, body.user_id)
+
+
+@router.post("/", status_code=201)
+def createDemand(body: DemandCreate, db: Session = Depends(get_db)):
+
+    demand = Demand(**body.model_dump())
+
+    return create_demand(db, demand)
 
 
 @router.put("/{demand_id}")

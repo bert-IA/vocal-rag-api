@@ -1,5 +1,4 @@
 from app.llm.generation import generate_response
-from app.services.notification import notify_admin
 from app.services.search import search_vocaux
 from app.services.structuration_demand import structure_missing_request
 from sqlalchemy.orm import Session
@@ -12,13 +11,10 @@ def generate_rag_response(
     results = search_vocaux(request, db)
     if not results:
         missing_resource = structure_missing_request(request)
-        notify_admin(db, missing_resource, request.user_id)
-
         return VocalSearchResult(
             results=[],
             missing_request=missing_resource,
-            message="Aucun audio ne correspond à votre demande. Elle a été transmise à notre équipe.",
-            status="demand_sent",
+            status="missing_request",
         )
 
     context = ""
@@ -39,5 +35,8 @@ def generate_rag_response(
     generated_message = generate_response(prompt)
 
     return VocalSearchResult(
-        results=results, message=generated_message, status=f"{len(results)}_results"
+        results=results,
+        rag_response=generated_message,
+        query_used=request.question,
+        status=f"{len(results)}_results",
     )

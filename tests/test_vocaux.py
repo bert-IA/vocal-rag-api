@@ -5,7 +5,7 @@ import uuid
 
 def test_recherche_vocaux_audience_incompatible(client):
     response = client.post(
-        "/vocaux/search",
+        "/api/v1/vocaux/search",
         json={
             "question": "mon enfant à reçu un message insultant comment puis-je l'aider",
             "audience": "tous",
@@ -31,7 +31,7 @@ def test_recherche_vocaux_reponse_trouvee(client):
         with patch("app.services.rag.generate_response") as mock_gen:
             mock_gen.return_value = "Voici notre réponse."
             response = client.post(
-                "/vocaux/search",
+                "/api/v1/vocaux/search",
                 json={
                     "question": "mon enfant à reçu un message insultant comment puis-je l'aider",
                     "audience": "adulte",

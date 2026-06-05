@@ -21,7 +21,7 @@ app.add_middleware(
     allow_credentials=True,
 )
 
-app.include_router(health_router)
-app.include_router(vocaux_router, prefix="/vocaux")
-app.include_router(auth_router, prefix="/auth")
-app.include_router(demands_router, prefix="/demands")
+app.include_router(health_router, prefix="/api/v1")
+app.include_router(vocaux_router, prefix="/api/v1/vocaux")
+app.include_router(auth_router, prefix="/api/v1/auth")
+app.include_router(demands_router, prefix="/api/v1/demands")
