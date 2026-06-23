@@ -9,7 +9,7 @@ psycopg2-binary==2.9.11
 pgvector==0.3.6
 
 # Validation / configuration
-pydantic-settings==2.13.1
+pydantic-settings==2.14.2
 
 # Auth
 pwdlib[bcrypt]==0.3.0
